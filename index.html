@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>+36 20 111 1111</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #292a2d;
+    font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Courier New", monospace;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Közös: teljes képernyős, nem kattintható rétegek */
+  .layer { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+
+  /* Vignetta */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(circle at center, rgba(41,42,45,0) 48%, rgba(14,15,18,.44) 100%);
+  }
+
+  /* Háttérszámok és a kiemelt szám rétege ugyanazt a függőleges rácsot használja */
+  .bg-grid, .hero-layer {
+    position: fixed; top: -6vh; bottom: -6vh; left: 0; right: 0;
+    display: flex; flex-direction: column; justify-content: center; gap: 7px;
+    overflow: hidden; pointer-events: none; user-select: none;
+  }
+  .bg-grid { z-index: 1; opacity: .92; transition: opacity 2.4s ease-out; }
+  body.is-active .bg-grid { opacity: .14; transition-duration: .35s; }
+  .hero-layer { z-index: 30; }
+
+  .num-row { display: flex; align-items: center; flex-shrink: 0; min-height: 18px; will-change: transform; }
+  .num-track { display: flex; align-items: center; gap: 12px; padding-right: 12px; flex-shrink: 0; }
+  .num-cell {
+    width: var(--cell-width, 120px); flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: clamp(.78rem, .98vw, .9rem); font-variant-numeric: tabular-nums;
+    letter-spacing: .04em; line-height: 1.2; white-space: nowrap;
+  }
+  .bg-number { color: #787c87; }
+  .is-hidden-slot { visibility: hidden; }
+
+  /* Ködfoltok + zaj a háttérszámok felett */
+  .noise-veil {
+    z-index: 2;
+    background-image:
+      radial-gradient(circle at 20% 28%, rgba(41,42,45,.42), transparent 28%),
+      radial-gradient(circle at 78% 66%, rgba(41,42,45,.45), transparent 32%),
+      radial-gradient(circle at 66% 24%, rgba(41,42,45,.36), transparent 25%),
+      radial-gradient(circle at 28% 76%, rgba(41,42,45,.38), transparent 28%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.16  0 0 0 0 0.165  0 0 0 0 0.18  0 0 0 0.32 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 170px 170px;
+  }
+
+  /* Analóg filmszemcse (a kiemelt szám alatt) */
+  .film-grain {
+    z-index: 20;
+    background-image:
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+      radial-gradient(circle at 14% 21%, rgba(230,215,168,.24) .7px, transparent 1.2px),
+      radial-gradient(circle at 83% 17%, rgba(255,255,255,.2) .6px, transparent 1.1px),
+      radial-gradient(circle at 67% 84%, rgba(230,215,168,.22) .8px, transparent 1.3px),
+      radial-gradient(circle at 29% 63%, rgba(255,255,255,.18) .6px, transparent 1.1px);
+    background-size: 160px 160px, 340px 340px, 410px 410px, 370px 370px, 290px 290px;
+  }
+
+  /* Kiemelt, lebegő telefonszám */
+  .hero-floating { position: absolute; left: 0; top: 0; will-change: transform; }
+
+  .hero-link {
+    pointer-events: auto; position: relative; z-index: 2;
+    color: #e89a6b; font-weight: 700; text-decoration: none;
+    padding: 14px 10px; margin: -14px -10px;
+    text-shadow: 0 0 12px rgba(232,154,107,.36), -2px 0 8px rgba(191,56,46,.28);
+    transition: color 2.4s ease-out, text-shadow 2.4s ease-out, transform 2s ease-out;
+  }
+  .hero-link:hover {
+    color: #e6d7a8;
+    text-shadow: 0 0 14px rgba(230,215,168,.55), -3px 0 10px rgba(191,56,46,.55);
+    transition: color .25s ease-out, text-shadow .25s ease-out;
+  }
+  .hero-link:active, body.is-active .hero-link {
+    color: #e6d7a8; transform: scale(1.04);
+    text-shadow: 0 0 16px rgba(230,215,168,.75), -4px 0 12px rgba(191,56,46,.85), -9px 0 22px rgba(15,56,46,.8);
+    transition: color .3s ease-out, text-shadow .3s ease-out, transform .3s ease-out;
+  }
+
+  /* Lágyan szétterülő, zajos aura kattintáskor */
+  .hero-gradient {
+    position: absolute; inset: -85px -130px; z-index: 1; pointer-events: none;
+    opacity: 0; transform: scale(.88);
+    transition: opacity 2.4s ease-out, transform 2.4s ease-out;
+  }
+  .hero-gradient::before, .hero-gradient::after { content: ""; position: absolute; inset: 0; }
+  .hero-gradient::before {
+    filter: blur(18px);
+    background:
+      radial-gradient(ellipse 36% 32% at 52% 50%, rgba(232,154,107,.46) 0%, rgba(191,56,46,.3) 34%, rgba(15,56,46,.22) 56%, rgba(15,56,46,0) 76%),
+      radial-gradient(ellipse 42% 28% at 44% 50%, rgba(191,56,46,.34) 0%, rgba(15,56,46,.26) 45%, rgba(15,56,46,0) 74%);
+  }
+  .hero-gradient::after {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    background-size: 140px 140px; mix-blend-mode: overlay; opacity: .65;
+    -webkit-mask-image: radial-gradient(ellipse 38% 34% at 50% 50%, #000 10%, transparent 70%);
+            mask-image: radial-gradient(ellipse 38% 34% at 50% 50%, #000 10%, transparent 70%);
+  }
+  body.is-active .hero-gradient { opacity: 1; transform: scale(1.04); transition-duration: .35s; }
+</style>
+</head>
+<body>
+  <div class="bg-grid" id="bgGrid" aria-hidden="true"></div>
+  <div class="layer noise-veil" aria-hidden="true"></div>
+  <div class="hero-layer" id="heroLayer"></div>
+  <div class="layer film-grain" aria-hidden="true"></div>
+
+<script>
+const HERO_PHONE = "+36 20 111 1111";
+const GAP = 12, ROW_HEIGHT = 23, COPIES = 3, PREFIXES = ["20", "30", "31", "50", "70"];
+
+const bgGrid = document.getElementById("bgGrid");
+const heroLayer = document.getElementById("heroLayer");
+
+let rows = [], hero = null, heroEl = null;
+let itemWidth = 120, stride = 132, trackWidth = 0, perTrack = 0;
+let lastTs = 0, lastW = 0, lastH = 0;
+
+const rnd = n => Math.floor(Math.random() * n);
+const digits = n => Array.from({ length: n }, () => rnd(10)).join("");
+const randomPhone = () => `+36 ${PREFIXES[rnd(PREFIXES.length)]} ${digits(3)} ${digits(4)}`;
+const viewport = () => ({
+  vw: window.innerWidth || document.documentElement.clientWidth || 390,
+  vh: window.innerHeight || document.documentElement.clientHeight || 844
+});
+const heroSpeed = () => Math.max(18, Math.min(25, viewport().vw * 0.02));
+
+function measureCellWidth() {
+  const probe = document.createElement("span");
+  probe.className = "num-cell";
+  probe.style.cssText = "width:auto;position:fixed;visibility:hidden";
+  probe.textContent = HERO_PHONE;
+  document.body.appendChild(probe);
+  const w = Math.ceil(probe.getBoundingClientRect().width) + 2;
+  probe.remove();
+  return w > 40 ? w : 120;
+}
+
+function createHeroEl() {
+  const el = document.createElement("div");
+  el.className = "num-cell hero-floating";
+  el.innerHTML = `<span class="hero-gradient" aria-hidden="true"></span>
+                  <a class="hero-link" href="tel:+36201111111">${HERO_PHONE}</a>`;
+  return el;
+}
+
+// A kiemelt szám sora: a sor offsetjéből számolt képernyő-x (a képernyő közepéhez legközelebbi másolat)
+function heroScreenX() {
+  const row = rows[hero.row];
+  const center = viewport().vw / 2;
+  let best = 0, bestDist = Infinity;
+  for (let t = 0; t < COPIES; t++) {
+    const x = row.offset + t * trackWidth + hero.col * stride;
+    const d = Math.abs(x + itemWidth / 2 - center);
+    if (d < bestDist) { bestDist = d; best = x; }
+  }
+  return best;
+}
+
+function setBgSlotHidden(rowIdx, col, hidden) {
+  rows[rowIdx]?.cells.forEach(copy => copy[col].classList.toggle("is-hidden-slot", hidden));
+}
+
+// A kiemelt számot a megadott sorba, a megadott képernyő-x-re teszi, adott irányban
+function placeHero(rowIdx, screenX, dir) {
+  const row = rows[rowIdx];
+  const col = perTrack >> 1;
+  row.offset = ((screenX - col * stride) % trackWidth - trackWidth) % trackWidth;
+  row.dir = dir;
+  row.speed = heroSpeed();
+
+  setBgSlotHidden(rowIdx, col, true);
+  row.heroRow.appendChild(heroEl);
+  hero = { row: rowIdx, col, dir, x: screenX };
+  heroEl.style.transform = `translate3d(${screenX.toFixed(2)}px,0,0)`;
+}
+
+function pickRow(exclude) {
+  const min = rows.length > 4 ? 1 : 0, max = rows.length > 4 ? rows.length - 2 : rows.length - 1;
+  const list = [];
+  for (let r = min; r <= max; r++) if (r !== exclude) list.push(r);
+  return list.length ? list[rnd(list.length)] : 0;
+}
+
+// Kiúszás után ugyanabba az irányba haladva, a szemközti oldalról, a képernyő szélességéhez igazítva tér vissza
+function respawnHero() {
+  const old = rows[hero.row];
+  setBgSlotHidden(hero.row, hero.col, false);
+  old.dir = hero.row % 2 ? -1 : 1;
+  old.speed = old.baseSpeed;
+
+  const { vw } = viewport();
+  const dir = hero.dir;
+  placeHero(pickRow(hero.row), dir === 1 ? -itemWidth - 2 : vw + 2, dir);
+}
+
+function buildGrid() {
+  const prev = hero && { ratio: hero.x / lastW, dir: hero.dir, row: hero.row / rows.length };
+  cancelAnimationFrame(buildGrid.raf);
+
+  itemWidth = measureCellWidth();
+  stride = itemWidth + GAP;
+  document.documentElement.style.setProperty("--cell-width", `${itemWidth}px`);
+  heroEl ||= createHeroEl();
+
+  bgGrid.innerHTML = heroLayer.innerHTML = "";
+  rows = []; hero = null;
+
+  const { vw, vh } = viewport();
+  const rowCount = Math.max(15, Math.ceil(vh * 1.14 / ROW_HEIGHT));
+  perTrack = Math.max(8, Math.ceil((vw + itemWidth + stride * 3) / stride));
+  trackWidth = perTrack * stride;
+
+  for (let r = 0; r < rowCount; r++) {
+    const numbers = Array.from({ length: perTrack }, randomPhone);
+    const bgRow = document.createElement("div");
+    const heroRow = document.createElement("div");
+    bgRow.className = heroRow.className = "num-row";
+
+    const cells = Array.from({ length: COPIES }, () => {
+      const track = document.createElement("div");
+      track.className = "num-track";
+      const copy = numbers.map(n => {
+        const span = document.createElement("span");
+        span.className = "num-cell bg-number";
+        span.textContent = n;
+        track.appendChild(span);
+        return span;
+      });
+      bgRow.appendChild(track);
+      return copy;
+    });
+
+    bgGrid.appendChild(bgRow);
+    heroLayer.appendChild(heroRow);
+
+    const baseSpeed = 9 + (r % 5) * 2.5;   // lassú háttérmozgás
+    rows.push({
+      dir: r % 2 ? -1 : 1, baseSpeed, speed: baseSpeed,
+      offset: -Math.random() * trackWidth, bgRow, heroRow, cells
+    });
+  }
+
+  if (prev) {
+    const row = Math.min(rows.length - 1, Math.round(prev.row * rows.length));
+    placeHero(row, prev.ratio * vw, prev.dir);
+  } else {
+    const minX = Math.max(12, vw * 0.16);
+    const maxX = Math.max(minX + 10, vw - itemWidth - minX);
+    placeHero(pickRow(-1), minX + Math.random() * (maxX - minX), Math.random() < .5 ? 1 : -1);
+  }
+
+  lastW = vw; lastH = vh;
+  lastTs = performance.now();
+  buildGrid.raf = requestAnimationFrame(animate);
+}
+
+function animate(now) {
+  const dt = Math.min(Math.max(0, (now - lastTs) / 1000), 0.1);
+  lastTs = now;
+
+  for (const row of rows) {
+    row.offset = (row.offset + row.dir * row.speed * dt) % trackWidth;
+    if (row.offset > 0) row.offset -= trackWidth;
+    row.bgRow.style.transform = `translate3d(${row.offset.toFixed(2)}px,0,0)`;
+  }
+
+  hero.x = heroScreenX();
+  heroEl.style.transform = `translate3d(${hero.x.toFixed(2)}px,0,0)`;
+
+  // Teljesen kiúszott a képernyőről (az aktuális szélesség alapján)?
+  const { vw } = viewport();
+  if (hero.dir === 1 ? hero.x > vw + 2 : hero.x + itemWidth < -2) respawnHero();
+
+  buildGrid.raf = requestAnimationFrame(animate);
+}
+
+/* Kattintás / hívás kiemelés */
+let activeTimer, recentlyClicked = false;
+function highlight() {
+  document.body.classList.add("is-active");
+  recentlyClicked = true;
+  clearTimeout(activeTimer);
+  activeTimer = setTimeout(() => {
+    document.body.classList.remove("is-active");
+    recentlyClicked = false;
+  }, 7500);
+}
+["pointerdown", "click"].forEach(type =>
+  heroLayer.addEventListener(type, e => e.target.closest(".hero-link") && highlight()));
+window.addEventListener("focus", () => recentlyClicked && highlight());
+
+/* Átméretezés */
+let resizeTimer;
+function onViewportChange() {
+  const { vw, vh } = viewport();
+  if (rows.length && Math.abs(vw - lastW) < 2 && Math.abs(vh - lastH) < 140) return;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(buildGrid, 160);
+}
+window.addEventListener("resize", onViewportChange);
+window.addEventListener("orientationchange", onViewportChange);
+
+buildGrid();
+</script>
+</body>
+</html>
