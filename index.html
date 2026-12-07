@@ -41,7 +41,7 @@
     font-size: clamp(.78rem, .98vw, .9rem); font-variant-numeric: tabular-nums;
     letter-spacing: .04em; line-height: 1.2; white-space: nowrap;
   }
-  .bg-number { color: #6d7d8a; }
+  .bg-number { color: #8b9cac; }
   .is-hidden-slot { visibility: hidden; }
 
   /* Ködfoltok + zaj a háttérszámok felett */
@@ -118,7 +118,7 @@
   <div class="layer film-grain" aria-hidden="true"></div>
 
 <script>
-const HERO_PHONE = "+36 20 111 1111";
+const HERO_PHONE = "+36 20 505 9892";
 const GAP = 12, ROW_HEIGHT = 23, COPIES = 3, PREFIXES = ["20", "30", "31", "50", "70"];
 
 const bgGrid = document.getElementById("bgGrid");
@@ -152,7 +152,7 @@ function createHeroEl() {
   const el = document.createElement("div");
   el.className = "num-cell hero-floating";
   el.innerHTML = `<span class="hero-gradient" aria-hidden="true"></span>
-                  <a class="hero-link" href="tel:+36201111111">${HERO_PHONE}</a>`;
+                  <a class="hero-link" href="tel:+36205059892">${HERO_PHONE}</a>`;
   return el;
 }
 
