@@ -131,13 +131,13 @@ const heroLayer = document.getElementById("heroLayer");
 
 let rows = [], hero = null, heroEl = null;
 let itemWidth = 120, stride = 132, trackWidth = 0, perTrack = 0;
-let lastTs = 0, lastW = 0, lastH = 0;
+let lastTs = 0, lastW = 0, lastH = 0; let lastSeen = 0, lastCheck = 0;
 
 const rnd = n => Math.floor(Math.random() * n);
 const digits = n => Array.from({ length: n }, () => rnd(10)).join("");
 const randomPhone = () => `+36 ${PREFIXES[rnd(PREFIXES.length)]} ${digits(3)} ${digits(4)}`;
 const viewport = () => ({
-  vw: window.innerWidth || document.documentElement.clientWidth || 390,
+  vw: document.documentElement.clientWidth || window.innerWidth || 390,
   vh: window.innerHeight || document.documentElement.clientHeight || 844
 });
 const heroSpeed = () => Math.max(18, Math.min(25, viewport().vw * 0.02));
@@ -193,10 +193,15 @@ function placeHero(rowIdx, screenX, dir) {
 }
 
 function pickRow(exclude) {
-  const min = rows.length > 4 ? 1 : 0, max = rows.length > 4 ? rows.length - 2 : rows.length - 1;
+  const { vh } = viewport();
+  const margin = 6;
   const list = [];
-  for (let r = min; r <= max; r++) if (r !== exclude) list.push(r);
-  return list.length ? list[rnd(list.length)] : 0;
+  for (let r = 0; r < rows.length; r++) {
+    if (r === exclude) continue;
+    const b = rows[r].heroRow.getBoundingClientRect();
+    if (b.top >= margin && b.bottom <= vh - margin) list.push(r);
+  }
+  return list.length ? list[rnd(list.length)] : (rows.length >> 1);
 }
 
 // Kiúszás után ugyanabba az irányba haladva, a szemközti oldalról, a képernyő szélességéhez igazítva tér vissza
@@ -268,7 +273,7 @@ function buildGrid() {
   }
 
   lastW = vw; lastH = vh;
-  lastTs = performance.now();
+  lastTs = performance.now(); lastSeen = lastTs;
   buildGrid.raf = requestAnimationFrame(animate);
 }
 
@@ -288,7 +293,14 @@ function animate(now) {
   // Teljesen kiúszott a képernyőről (az aktuális szélesség alapján)?
   const { vw } = viewport();
   if (hero.dir === 1 ? hero.x > vw + 2 : hero.x + itemWidth < -2) respawnHero();
-
+  if (now - lastCheck > 250) {
+    lastCheck = now;
+    const r = heroEl.getBoundingClientRect();
+    const { vh } = viewport();
+    const visible = r.right > 0 && r.left < vw && r.bottom > 0 && r.top < vh;
+    if (visible) lastSeen = now;
+    else if (now - lastSeen > 3000) { respawnHero(); lastSeen = now; }
+  }
   buildGrid.raf = requestAnimationFrame(animate);
 }
 
